@@ -9,11 +9,14 @@ const studentSchema = new mongoose.Schema({
         type: Number,
         required: true,
         min: 15,
-        max: 40
+        max: 50
     },
     student_course: {
         type: String,
-        enum : ['CSE', 'CS', 'AI-ML', 'IT', 'CSE-DS'],
+        enum : ['CSE', 'CS', 'AI-ML', 'IT', 'CSE-DS', 
+        'Aeronautics', 'Aerospace', 'Mechanical', 'EC', 
+        'Civil', 'ICT', 'IC', 'Automobile','Robotics', 
+        'Architecture', 'Chemical', 'Printing', 'Fashion designing'],
         required: true
     }
 })
