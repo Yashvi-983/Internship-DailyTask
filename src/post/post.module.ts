@@ -6,10 +6,11 @@ import { TypeOrmModule } from '@nestjs/typeorm';
 import { Posts } from './post.entity';
 import { Comment } from 'src/comment/comment.entity';
 import { User } from 'src/user/user.entity';
+import { CacheModule } from '@nestjs/cache-manager'
 
 @Module({
   imports: [
-    TypeOrmModule.forFeature([Posts, Comment, User])
+    TypeOrmModule.forFeature([Posts, Comment, User]), CacheModule.register({ ttl: 60, max:100})
   ],
   providers: [PostService],
   controllers: [PostController]

@@ -1,4 +1,6 @@
 /* eslint-disable prettier/prettier */
+/* eslint-disable @typescript-eslint/no-unused-vars */
+/* eslint-disable prettier/prettier */
 /* eslint-disable no-useless-catch */
 /* eslint-disable prettier/prettier */
 import { ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
@@ -13,13 +15,13 @@ import { User } from 'src/user/user.entity';
 
 @Injectable()
 export class PostService {
-    constructor(@InjectRepository(Posts) private postRepository: Repository<Posts>, @InjectRepository(Comment) private commentRepository: Repository<Comment>, @InjectRepository(User) private userRepository: Repository<User>) { }
+    constructor(
+        @InjectRepository(Posts) private postRepository: Repository<Posts>,
+        @InjectRepository(Comment) private commentRepository: Repository<Comment>,
+        @InjectRepository(User) private userRepository: Repository<User>
+    ) { }
 
-    // async create(data: Partial<CreatePostDto>): Promise<Posts>{
-    //     const post = this.postRepository.create(data)
-    //     const saved = await this.postRepository.save(post)
-    //     return saved
-    // }
+    //create posts
     async create(data: CreatePostDto & { userId: number }): Promise<Posts> {
         const post = this.postRepository.create({
             ...data,
@@ -28,11 +30,8 @@ export class PostService {
         return await this.postRepository.save(post);
     }
 
-    async getposts(): Promise<Posts[]> {
-        return this.postRepository.find()
-    }
-
-    async update(id: number, userId: number, data: Partial<UpdatePostDto>): Promise<Posts> {
+    // update posts
+    async update(id: number, userId: number, data: Partial<UpdatePostDto>): Promise<Omit<Posts, 'user'>> {
         const post = await this.postRepository.findOne({ where: { id }, relations: ['user'] })
         if (!post) {
             throw new NotFoundException('Post not found!!')
@@ -41,36 +40,39 @@ export class PostService {
             throw new ForbiddenException('You can only update your own posts.')
         }
 
-        Object.assign(post, data)
-        return this.postRepository.save(post)
+        Object.assign(post, {
+            ...data,
+            status:data.status
+        })
+        const saved = await this.postRepository.save(post)
+        const { user, ...rest } = saved
+        return rest
     }
 
-        async getallpost(
-        page = 1,
-        limit = 10,
-        search?: string,
-        paginate = true,
-    ) {
-        const query = this.postRepository.createQueryBuilder('post');
-    
-        if (search) {
-            query.where('post.title LIKE:search OR post.content LIKE:search', {
-                search: `%${search}%`,
-            });
-        } 
-        if (paginate) {
-        query.skip((page - 1) * limit).take(limit);
-        }
-        const [data, total] = await query.getManyAndCount();
-        return { data, total, page, limit };
+    async findOneWithComments(id: number): Promise<Posts | null> {
+        return this.postRepository.findOne({
+            where: { id },
+            relations: ['comments'],
+        });
     }
 
-    async deletepost(id: number): Promise<{ message: string }> {
-        const deleted = await this.postRepository.delete(id)
-        if (deleted.affected === 0) throw new NotFoundException('Post not found!!')
-        return { message: 'Post Deleted.' }
+
+    // soft delete on posts                                                                                                                                                                                  
+    async softdelete(id: number): Promise<{ message : string}> {
+        const post = await this.postRepository.findOne({ where: { id }, relations: ['user'] })
+        if (!post) throw new NotFoundException('post not found')
+        await this.postRepository.softRemove(post);
+        return { message: 'Post deleted successfully.' }
     }
 
+    // restore posts
+    async restorePost(postId: number): Promise<{message: string}>{
+        const restored = await this.postRepository.restore(postId)
+        if (restored.affected === 0) throw new NotFoundException('Post not found')
+        return {message:'Post restored successfully'}
+    }
+
+    //add comments on post
     async addcomment(postId: number, userId: number, data: Partial<CreateCommentDto>) {
         const post = await this.postRepository.findOne({ where: { id: postId } });
         if (!post) throw new NotFoundException('Post not found');
@@ -92,5 +94,27 @@ export class PostService {
             postId: post.id,
         };
     }
-}   
-//                 
+
+    // search post by title or content with pagination
+    async findAll(
+        page = 1,
+        limit = 10,
+        search?: string,
+        paginate = true,
+    ): Promise<{ data: Posts[]; total: number; page: number; limit: number }> {
+        const query = this.postRepository.createQueryBuilder('post');
+
+        if (search) {
+            query.where('post.title LIKE :search OR post.content LIKE :search', {
+                search: `%${search}%`,
+            });
+        }
+
+        if (paginate) {
+            query.skip((page - 1) * limit).take(limit);   
+        }
+        query.orderBy('post.id', 'DESC');
+        const [data, total] = await query.getManyAndCount();
+        return { data, total, page, limit };
+    }
+}                                                                                                                               

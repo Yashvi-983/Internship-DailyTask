@@ -5,7 +5,10 @@ import { UserService } from './user.service';
 import { AuthGuard } from '../guards/auth/auth.guard';
 import { RolesGuard } from '../guards/roles/roles.guard';
 import { Roles } from 'src/guards/roles/roles.decorator';
+import { ApiTags, ApiOperation, ApiResponse, ApiBearerAuth, ApiQuery } from '@nestjs/swagger';
 
+@ApiTags('Users')
+@ApiBearerAuth()
 @Controller('users')
 export class UserController {
     constructor(private readonly userService: UserService) { }
@@ -13,6 +16,13 @@ export class UserController {
     @Get()
     @UseGuards(AuthGuard, RolesGuard)
     @Roles('Admin')
+    @ApiOperation({ summary: 'Get all users (Admin only)' })
+    @ApiResponse({ status: 200, description: 'List of users returned successfully.' })
+    @ApiResponse({ status: 401, description: 'Unauthorized or invalid token.' })
+    @ApiQuery({ name: 'page', required: false, type: Number, example: 1 })
+    @ApiQuery({ name: 'limit', required: false, type: Number, example: 10 })
+    @ApiQuery({ name: 'paginate', required: false, type: Boolean, example: true })
+    @ApiQuery({ name: 'search', required: false, type: String, example: 'John' })
     async findAll(
         @Query('page') page: string = '1',
         @Query('limit') limit: string = '10',

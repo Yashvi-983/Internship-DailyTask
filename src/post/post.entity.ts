@@ -1,7 +1,7 @@
 /* eslint-disable prettier/prettier */
 import { Comment } from 'src/comment/comment.entity';
 import { User } from 'src/user/user.entity';
-import { Entity, PrimaryGeneratedColumn, Column, CreateDateColumn, UpdateDateColumn, ManyToOne, OneToMany } from 'typeorm';
+import { Entity, PrimaryGeneratedColumn, Column, CreateDateColumn, UpdateDateColumn, ManyToOne, OneToMany, DeleteDateColumn } from 'typeorm';
 
 @Entity()
 export class Posts{
@@ -22,6 +22,9 @@ export class Posts{
     
     @UpdateDateColumn({ type: "timestamp" })
     updatedAt: Date
+
+    @DeleteDateColumn({ type: 'timestamp', nullable: true })
+    deletedAt?: Date;
 
     @ManyToOne(() => User, (user) => user.posts, { onDelete: "CASCADE" })
     user: User
